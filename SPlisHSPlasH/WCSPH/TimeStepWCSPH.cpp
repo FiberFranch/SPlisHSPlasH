@@ -133,11 +133,30 @@ void TimeStepWCSPH::step()
 	}
 #endif
 
+	sim->updateTimeStepSize();
+
 #ifdef USE_ELASTICITY_TEST_2026
+for (unsigned int fluidModelIndex = 0; fluidModelIndex < nModels; fluidModelIndex++)
+	{
+		FluidModel *model = sim->getFluidModel(fluidModelIndex);
+		#pragma omp parallel default(shared)
+		{
+			#pragma omp for schedule(static)
+			for (int i = 0; i < (int)model->numActiveParticles(); i++)
+			{
+				if (model->getParticleState(i) == ParticleState::Active)
+				{
+					Vector3r &vel = model->getVelocity(i);
+					Vector3r &accel = model->getAcceleration(i);
+					accel += m_simulationData.getPressureAccel(fluidModelIndex, i);
+					vel += accel * h;
+				}
+			}
+		}
+	}
+	
 	sim->computeElasticityAndXSPH();
 #endif
-
-	sim->updateTimeStepSize();
 
 	for (unsigned int fluidModelIndex = 0; fluidModelIndex < nModels; fluidModelIndex++)
 	{

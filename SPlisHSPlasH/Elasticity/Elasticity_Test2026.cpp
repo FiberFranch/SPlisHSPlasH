@@ -1,4 +1,4 @@
-// #define ELASTICITY_DEBUG_SINGLE_THREAD
+#define ELASTICITY_DEBUG_SINGLE_THREAD
 
 #include "Elasticity_Test2026.h"
 #include "SPlisHSPlasH/Simulation.h"

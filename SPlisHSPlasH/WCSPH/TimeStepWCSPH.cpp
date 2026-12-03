@@ -136,7 +136,7 @@ void TimeStepWCSPH::step()
 	sim->updateTimeStepSize();
 
 #ifdef USE_ELASTICITY_TEST_2026
-for (unsigned int fluidModelIndex = 0; fluidModelIndex < nModels; fluidModelIndex++)
+	for (unsigned int fluidModelIndex = 0; fluidModelIndex < nModels; fluidModelIndex++)
 	{
 		FluidModel *model = sim->getFluidModel(fluidModelIndex);
 		#pragma omp parallel default(shared)
@@ -154,6 +154,20 @@ for (unsigned int fluidModelIndex = 0; fluidModelIndex < nModels; fluidModelInde
 			}
 		}
 	}
+
+	// Store a copy of the already applied non-elastic acceleration
+	std::vector<std::vector<Vector3r>> accelNonElastic(nModels);
+	
+    for (unsigned int fluidModelIndex = 0; fluidModelIndex < nModels; fluidModelIndex++)
+    {
+        FluidModel *model = sim->getFluidModel(fluidModelIndex);
+        const unsigned int n = model->numActiveParticles();
+        accelNonElastic[fluidModelIndex].resize(n);
+		
+        #pragma omp parallel for schedule(static)
+        for (int i = 0; i < (int)n; i++)
+            accelNonElastic[fluidModelIndex][i] = model->getAcceleration(i);
+    }
 	
 	sim->computeElasticityAndXSPH();
 #endif
@@ -161,21 +175,22 @@ for (unsigned int fluidModelIndex = 0; fluidModelIndex < nModels; fluidModelInde
 	for (unsigned int fluidModelIndex = 0; fluidModelIndex < nModels; fluidModelIndex++)
 	{
 		FluidModel *model = sim->getFluidModel(fluidModelIndex);
-		#pragma omp parallel default(shared)
-		{
-			#pragma omp for schedule(static)
+		// #pragma omp parallel default(shared)
+		// {
+			// #pragma omp for schedule(static)
 			for (int i = 0; i < (int)model->numActiveParticles(); i++)
 			{
 				if (model->getParticleState(i) == ParticleState::Active)
 				{
 					Vector3r &pos = model->getPosition(i);
 					Vector3r &vel = model->getVelocity(i);
-	#ifndef ROTATING_CUBE_TEST
-					Vector3r &accel = model->getAcceleration(i);
-					accel += m_simulationData.getPressureAccel(fluidModelIndex, i);
-					vel += accel * h;
+#ifndef ROTATING_CUBE_TEST
+					Vector3r &accelTotal = model->getAcceleration(i);
+					Vector3r &accelAdvected = accelNonElastic[fluidModelIndex][i];
+					// We have already advected the pressure and non-elastic acceleration prior, so we can subtract it from the total
+					vel += (accelTotal - accelAdvected) * h;
 					pos += vel * h;
-	#else
+#else
 					const Real angle = omega * h;
 					const Real c = std::cos(angle);
 					const Real s = std::sin(angle);
@@ -185,10 +200,10 @@ for (unsigned int fluidModelIndex = 0; fluidModelIndex < nModels; fluidModelInde
 					pos = Vector3r(c * x - s * y, s * x + c * y, pos.z());
 
 					vel = Vector3r(-omega * pos.y(), omega * pos.x(), 0.0);
-	#endif
+#endif
 				}
 			}
-		}
+		// }
 	}
 
 	sim->emitParticles();

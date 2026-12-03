@@ -201,6 +201,7 @@ void Elasticity_Test2026::computeStress()
     {
         #pragma omp for schedule(static)
 #endif
+        unsigned int minNeighbors = MAXINT;
         for (int i = 0; i < (int)numParticles; i++)
         {
             const Vector3r &xi = m_model->getPosition(i);
@@ -208,6 +209,8 @@ void Elasticity_Test2026::computeStress()
             Matrix3r gradV = Matrix3r::Zero();
 
             const unsigned int numNeighbors = sim->numberOfNeighbors(fluidModelIndex, fluidModelIndex, i);
+            minNeighbors = numNeighbors < minNeighbors ? numNeighbors : minNeighbors;
+            if (numNeighbors == 13) LOG_INFO << "particle " << i << " has min neighbors.";
 
             for (unsigned int j = 0; j < numNeighbors; j++)
             {
@@ -244,6 +247,7 @@ void Elasticity_Test2026::computeStress()
 
             m_stressNorm[i] = m_stress[i].norm();
         }
+        // LOG_INFO << "Min Neighbors: " << minNeighbors;
 #ifndef ELASTICITY_DEBUG_SINGLE_THREAD
     }
 #endif

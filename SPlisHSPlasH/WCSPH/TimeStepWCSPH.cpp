@@ -133,8 +133,6 @@ void TimeStepWCSPH::step()
 	}
 #endif
 
-	sim->updateTimeStepSize();
-
 #ifdef USE_ELASTICITY_TEST_2026
 	for (unsigned int fluidModelIndex = 0; fluidModelIndex < nModels; fluidModelIndex++)
 	{
@@ -211,6 +209,7 @@ void TimeStepWCSPH::step()
 
 	// Compute new time	
 	tm->setTime (tm->getTime () + h);
+	sim->updateTimeStepSize();
 }
 
 void TimeStepWCSPH::reset()

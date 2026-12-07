@@ -9,6 +9,7 @@
 		"cflMethod": 0, 
 		"cflFactor": 1,
 		"cflMaxTimeStepSize": 0.005,
+		"particleAttributes": "velocity;deviatoric stress norm",
 		"enableZSort": true,
 		"boundaryHandlingMethod": 2,
 		"enablePartioExport": false,

@@ -174,7 +174,7 @@ void Elasticity_Test2026::initValues()
     determineFixedParticles();
 
     // compute kernel gradient correction matrix
-	computeMatrixL();
+	// computeMatrixL();
 }
 
 void Elasticity_Test2026::step()
@@ -209,8 +209,6 @@ void Elasticity_Test2026::computeStress()
             Matrix3r gradV = Matrix3r::Zero();
 
             const unsigned int numNeighbors = sim->numberOfNeighbors(fluidModelIndex, fluidModelIndex, i);
-            minNeighbors = numNeighbors < minNeighbors ? numNeighbors : minNeighbors;
-            if (numNeighbors == 13) LOG_INFO << "particle " << i << " has min neighbors.";
 
             for (unsigned int j = 0; j < numNeighbors; j++)
             {
@@ -224,6 +222,7 @@ void Elasticity_Test2026::computeStress()
             }
 
             Matrix3r strainRate = static_cast<Real>(0.5) * (gradV + gradV.transpose());
+            // strainRate.diagonal().array() -= strainRate.trace() / static_cast<Real>(3);
             Matrix3r spinRate = static_cast<Real>(0.5) * (gradV - gradV.transpose());
 
             Matrix3r stressMat;

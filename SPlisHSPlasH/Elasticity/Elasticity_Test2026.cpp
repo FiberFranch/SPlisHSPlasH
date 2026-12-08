@@ -287,15 +287,16 @@ void Elasticity_Test2026::computeForces()
                     const Real mj = m_model->getMass(neighborIndex);
                     const Vector6r &sigma_j = m_stress[neighborIndex];
 
-                    Vector3r gradW = sim->gradW(xi - xj);
-
-                    // sigma_i/j * gradW_ij (matrix-vector product)
-                    Vector3r sdi, sdj;
-                    symMatTimesVec(sigma_i, gradW, sdi);
-                    symMatTimesVec(sigma_j, gradW, sdj);
-
                     // Elastic force contribution (symmetric SPH formulation)
-                    force += mi * mj * (sdi / (rhoi * rhoi) + sdj / (rhoj * rhoj));
+                    const Real Vi = mi / rhoi;
+                    const Real Vj = mj / rhoj;
+                    const Vector3r gradW = sim->gradW(xi - xj);
+
+                    Vector3r stressTermI, stressTermJ;
+                    symMatTimesVec(sigma_i, m_L[i] * gradW, stressTermI);
+                    symMatTimesVec(sigma_j, m_L[neighborIndex] * gradW, stressTermJ);
+
+                    force += Vi * Vj * (stressTermI + stressTermJ);
                 }
 
                 // Add elastic acceleration to the particle

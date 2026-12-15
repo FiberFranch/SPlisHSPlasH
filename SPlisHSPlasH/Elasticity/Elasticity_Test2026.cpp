@@ -12,6 +12,7 @@ using namespace GenParam;
 std::string Elasticity_Test2026::METHOD_NAME = "Elasticity Test 2026";
 int Elasticity_Test2026::YOUNGS_MODULUS = -1;
 int Elasticity_Test2026::POISSON_RATIO = -1;
+int Elasticity_Test2026::YIELD_STRESS = -1;
 int Elasticity_Test2026::FIXED_BOX_MIN = -1;
 int Elasticity_Test2026::FIXED_BOX_MAX = -1;
 
@@ -21,6 +22,7 @@ Elasticity_Test2026::Elasticity_Test2026(FluidModel *model) : NonPressureForceBa
 
     m_youngsModulus = static_cast<Real>(100000.0);
     m_poissonRatio = static_cast<Real>(0.3);
+    m_yieldStress = static_cast<Real>(-1.0);
     m_fixedBoxMin.setZero();
     m_fixedBoxMax.setZero();
 
@@ -30,7 +32,7 @@ Elasticity_Test2026::Elasticity_Test2026(FluidModel *model) : NonPressureForceBa
 
     m_L.resize(numParticles, Matrix3r::Zero());
     m_stress.resize(numParticles, Vector6r::Zero());
-    m_stressNorm.resize(numParticles, 0.0);
+    m_stressNorm.resize(numParticles, Real(0));
 
     model->addField({ "rest volume", METHOD_NAME, FieldType::Scalar, [&](const unsigned int i) -> Real* { return &m_restVolumes[i]; }, true });
 	model->addField({ "correction matrix", METHOD_NAME, FieldType::Matrix3, [&](const unsigned int i) -> Real* { return &m_L[i](0,0); } });
@@ -78,6 +80,17 @@ void Elasticity_Test2026::initParameters()
     rparam = static_cast<RealParameter*>(getParameter(POISSON_RATIO));
     rparam->setMinValue(static_cast<Real>(-1.0 + 1e-4));
     rparam->setMaxValue(static_cast<Real>(0.5 - 1e-4));
+
+    ParameterBase::GetFunc<Real> getFctYS = [&]()-> Real { return m_yieldStress; };
+    ParameterBase::SetFunc<Real> setFctYS = [&](Real val)
+    {
+        m_yieldStress = val;
+    };
+    YIELD_STRESS = createNumericParameter("yieldStress", "Yield stress", getFctYS, setFctYS);
+    setGroup(YIELD_STRESS, "Fluid Model|Elasticity");
+    setDescription(YIELD_STRESS, "Yield stress of the plastic material");
+    rparam = static_cast<RealParameter*>(getParameter(YIELD_STRESS));
+    rparam->setMinValue(static_cast<Real>(-1.0));
 
     ParameterBase::GetVecFunc<Real> getFctFMin = [&]()-> Real* { return m_fixedBoxMin.data(); };
 	ParameterBase::SetVecFunc<Real> setFctFMin = [&](Real* val)
@@ -164,7 +177,7 @@ void Elasticity_Test2026::initValues()
             }
             m_restVolumes[i] = model->getMass(i) / density;
             m_stress[i].setZero();
-            m_stressNorm[i] = 0.0;
+            m_stressNorm[i] = Real(0);
         }
 #ifndef ELASTICITY_DEBUG_SINGLE_THREAD
     }
@@ -237,6 +250,13 @@ void Elasticity_Test2026::computeStress()
             Matrix3r jaumannRate = spinRate * stressMat - stressMat * spinRate + static_cast<Real>(2.0) * mu * strainRate;
 
             stressMat += dt * jaumannRate;
+
+            const Real sqrtJ2 = std::sqrt(Real(0.5) * stressMat.squaredNorm());
+            if (m_yieldStress >= Real(0) && sqrtJ2 > m_yieldStress)
+            {
+                stressMat *= m_yieldStress / sqrtJ2;
+            }
+
             m_stress[i][0] = stressMat(0, 0);
             m_stress[i][1] = stressMat(1, 1);
             m_stress[i][2] = stressMat(2, 2);

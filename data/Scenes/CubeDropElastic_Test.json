@@ -1,0 +1,64 @@
+{
+	"Configuration": 
+	{
+		"timeStepSize": 0.00001,
+		"particleRadius": 0.025,
+		"numberOfStepsPerRenderUpdate": 1,
+		"simulationMethod": 0,
+		"gravitation": [0,-9.81,0], 
+		"cflMethod": 0,
+		"cflFactor": 1,
+		"cflMaxTimeStepSize": 0.005,
+		"particleAttributes": "velocity;deviatoric stress norm",
+		"enableZSort": true,
+		"boundaryHandlingMethod": 2,
+		"enablePartioExport": false,
+		"cameraPosition": [1.65, 1.15, 2.1],
+		"cameraLookat": [0, 0.28, 0],
+		"WCSPH": 
+		{
+			"stiffness": 260784.313725,
+			"exponent": 1
+		}
+	},
+	"Materials": [
+		{
+			"id": "Fluid",
+			"density0": 1000,
+			"elasticityMethod": 5,
+			"viscosityMethod": 1,
+			"Standard viscosity":
+            {
+				"viscosity": 0.01
+			},
+			"Elasticity Test 2026":
+			{
+				"youngsModulus": 266000.0,
+				"poissonsRatio": 0.33,
+				"yieldStress": 10000.0,
+				"fixedBoxMin": [0, 0, 0],
+				"fixedBoxMax": [0, 0, 0]
+			}
+		}
+	],
+	"RigidBodies": [
+		{
+			"geometryFile": "../models/UnitBox.obj",
+			"translation": [0, -0.15, 0],
+			"scale": [3, 0.3, 3],
+			"color": [0.42, 0.42, 0.45, 1.0],
+			"isDynamic": false,
+			"isWall": false,
+			"mapInvert": false,
+			"mapResolution": [48, 12, 48]
+		}
+	],
+	"FluidBlocks": [
+		{
+			"id": "Fluid",
+			"denseMode": 0,
+			"start": [-0.275, 0.07, -0.275],
+			"end": [0.275, 0.62, 0.275]
+		}
+	]
+}

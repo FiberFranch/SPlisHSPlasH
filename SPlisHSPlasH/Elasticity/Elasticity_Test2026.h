@@ -19,6 +19,7 @@ namespace SPH
 	protected:		
 		Real m_youngsModulus;
 		Real m_poissonRatio;
+		Real m_yieldStress;
 		Vector3r m_fixedBoxMin;
 		Vector3r m_fixedBoxMax;
 
@@ -67,6 +68,7 @@ namespace SPH
 		static std::string METHOD_NAME;
 		static int YOUNGS_MODULUS;
 		static int POISSON_RATIO;
+		static int YIELD_STRESS;
 		static int FIXED_BOX_MIN;
 		static int FIXED_BOX_MAX;
 
